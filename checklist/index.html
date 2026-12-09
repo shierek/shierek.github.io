@@ -334,7 +334,8 @@ var ITEMS=[
  {id:"w1",sec:"evento",shared:true,t:"Atreia's Winter Welcome: mercader Muño de Nieve",d:"Compras semanales por servidor · Nv 45+ · Todo a 1,216 Kina c/u. Hasta el 15 dic.",tip:"A 1,216 Kina c/u, límite semanal por servidor, Nv 45+: Sync Stone (Unique) (Bound) ×3, Wrathful Material Selection Chest ×1, Phantasmal Fragment ×6,000, Oath Coin ×15,000, Rare Theostone Selection Chest ×2, Radiant Odyle ×2, Intermediate Manastone ×15 e Intermediate Soulstone ×15. Hasta el 15 dic.",tag:"Evento"},
  {id:"w2",sec:"evento",shared:true,t:"Atreia's Winter Welcome: Hidden Cubes",d:"Más spawns; aparecen Large Hidden Cubes (se abren con 5 llaves). Hasta el 15 dic.",tag:"Evento"},
  {id:"w3",sec:"evento",shared:true,t:"Atreia's Winter Welcome: cubos Expedition/Transcendence",d:"Aperturas ×2 sin Membership, ×3 con Membership. No aplica a Exploration ni a cubos de Sanctuary. Hasta el 15 dic.",tag:"Evento"},
- {id:"w4",sec:"evento",t:"Daeva Pass: Pledge of Dawn",d:"Básico gratis · Tope 15,000 EXP/semana por personaje. Reclama todo antes del 15 dic.",tip:"25 niveles, con recompensas repetibles después del 25. Premium (500 Quna) da 1,500 Daeva Pass Shop Coins (Season 1) en los niveles 2, 7, 12, 17 y 22. Reclama todo antes del mantenimiento del 15 dic.",tag:"Evento"}
+ {id:"w4",sec:"evento",t:"Daeva Pass: Pledge of Dawn",d:"Básico gratis · Tope 15,000 EXP/semana por personaje. Reclama todo antes del 15 dic.",tip:"25 niveles, con recompensas repetibles después del 25. Premium (500 Quna) da 1,500 Daeva Pass Shop Coins (Season 1) en los niveles 2, 7, 12, 17 y 22. Reclama todo antes del mantenimiento del 15 dic.",tag:"Evento"},
+ {id:"w5",sec:"evento",t:"Substance Morph: convertir Odyle Energy (Bound) sobrante en Kina",d:"Odyle Energy (Bound) → 100,000 Kina (Bound) · Small → 25,000 Kina (Bound). Guarda lo necesario para los crafts semanales. La receta se retira el 15 dic 11:00 pm PST (16 dic 00:00 hora de Utah).",tag:"Evento"}
 ];
 var BYID={}; ITEMS.forEach(function(it){BYID[it.id]=it;});
 var CHAR_ITEMS=ITEMS.filter(function(it){return !it.shared;});
@@ -418,10 +419,19 @@ function decodeCode(code){
  var LEGACY2_CHAR_ORDER=["p1","e1","e2","e4","e5","n1","n2","n3","n7","o1","o3","o4","q1","q2","q3","q4","q5","c1","c2","c3","d1"];
  var LEGACY2_NL=2+OLD_SHARED_ORDER.length+MAXTABS*LEGACY2_CHAR_ORDER.length;
  var isLegacy2H=(dotIdx===LEGACY2_NL&&dotIdx!==NL);
- if(dotIdx!==NL&&!isOldH&&!isLegacyH&&!isLegacy2H)return{err:"El código está incompleto: puede ser de otra versión de la checklist."};
+ /* Compatibilidad: códigos de la semana del 2 dic, antes del ítem del parche del 8 dic (w5).
+    13 compartidos (ya con w1–w3) y 21 ítems por pestaña (ya con w4). Se leen con ese orden
+    y el ítem nuevo w5 queda en 0: ninguna marca guardada se mueve. */
+ var PREV_SHARED_ORDER=["n4","n5","n6","o2","a1","a2","a3","a4","a5","a6","w1","w2","w3"];
+ var PREV_CHAR_ORDER=["p1","e1","e2","e4","n1","n2","n3","n7","o1","o3","o4","q1","q2","q3","q4","q5","c1","c2","c3","d1","w4"];
+ var PREV_NL=2+PREV_SHARED_ORDER.length+MAXTABS*PREV_CHAR_ORDER.length;
+ var isPrevH=(dotIdx===PREV_NL&&dotIdx!==NL);
+ if(dotIdx!==NL&&!isOldH&&!isLegacyH&&!isLegacy2H&&!isPrevH)return{err:"El código está incompleto: puede ser de otra versión de la checklist."};
  var st2=freshState(),pos=2;
  st2.shown=Math.max(1,Math.min(MAXTABS,parseInt(payload.charAt(1),36)||1));
- if(!isOldH&&!isLegacyH&&!isLegacy2H){
+ if(isPrevH){
+  PREV_SHARED_ORDER.forEach(function(sid){var v=parseInt(payload.charAt(pos++),36);var sit=BYID[sid];if(sit)st2.shared[sid]=isNaN(v)?0:Math.min(v,sit.max||1);});
+ }else if(!isOldH&&!isLegacyH&&!isLegacy2H){
   SHARED_ITEMS.forEach(function(it){var v=parseInt(payload.charAt(pos++),36);st2.shared[it.id]=isNaN(v)?0:Math.min(v,it.max||1);});
  }else{
   OLD_SHARED_ORDER.forEach(function(sid){var v=parseInt(payload.charAt(pos++),36);var sit=BYID[sid];if(sit)st2.shared[sid]=isNaN(v)?0:Math.min(v,sit.max||1);});
@@ -432,6 +442,8 @@ function decodeCode(code){
   st2.tabs.forEach(function(tb){LEGACY2_CHAR_ORDER.forEach(function(cid){var v=parseInt(payload.charAt(pos++),36);var it2=BYID[cid];if(!it2||isNaN(v))return;tb.data[cid]=Math.min(v,it2.max||1);});});
  }else if(isOldH){
   st2.tabs.forEach(function(tb){OLD_CHAR_ORDER.forEach(function(cid){var v=parseInt(payload.charAt(pos++),36);var it2=BYID[cid];if(!it2||isNaN(v))return;tb.data[cid]=Math.min(v,it2.max||1);});});
+ }else if(isPrevH){
+  st2.tabs.forEach(function(tb){PREV_CHAR_ORDER.forEach(function(cid){var v=parseInt(payload.charAt(pos++),36);var it2=BYID[cid];if(!it2||isNaN(v))return;tb.data[cid]=Math.min(v,it2.max||1);});});
  }else{
   st2.tabs.forEach(function(tb){CHAR_ITEMS.forEach(function(it){var v=parseInt(payload.charAt(pos++),36);tb.data[it.id]=isNaN(v)?0:Math.min(v,it.max||1);});});
  }
